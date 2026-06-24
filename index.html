@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Duo Builder · Thai Heritage Edition</title>
+<style>
+  :root{
+    --ink:#14110d; --orange:#ea5a2b; --blue:#2bb3e3; --yellow:#fdc52e;
+    --purple:#7e3f98; --green:#3aa935; --pink:#f2a0c0; --red:#e23b2e;
+    --cream:#fdf3df; --paper:#fffaf0; --teak:#9c5a2e;
+  }
+  *{box-sizing:border-box; margin:0; padding:0; font-family:'Trebuchet MS','Segoe UI',sans-serif;}
+  html,body{height:100%;}
+  body{
+    background:
+      radial-gradient(circle at 12% 18%, rgba(253,197,46,.35), transparent 38%),
+      radial-gradient(circle at 88% 82%, rgba(43,179,227,.35), transparent 40%),
+      linear-gradient(160deg,#bfe9ff,#ffe9c4 60%,#ffd6e2);
+    color:var(--ink); overflow:hidden; user-select:none;
+    display:flex; align-items:center; justify-content:center;
+  }
+  #app{width:100%; height:100%; position:relative;}
+
+  /* bold sticker primitives */
+  .screen{position:absolute; inset:0; display:none; flex-direction:column;
+    align-items:center; justify-content:center; padding:18px; gap:14px;}
+  .screen.active{display:flex;}
+  .card{background:var(--paper); border:4px solid var(--ink); border-radius:22px;
+    box-shadow:7px 7px 0 var(--ink); padding:18px 22px;}
+  .btn{cursor:pointer; border:3px solid var(--ink); border-radius:16px; padding:12px 26px;
+    font-size:18px; font-weight:bold; color:#fff; box-shadow:5px 5px 0 var(--ink);
+    transition:transform .07s, box-shadow .07s; text-shadow:1px 1px 0 rgba(0,0,0,.25);}
+  .btn:active{transform:translate(5px,5px); box-shadow:0 0 0 var(--ink);}
+  .btn:disabled{filter:grayscale(.7) opacity(.55); cursor:default;}
+  .btn.orange{background:var(--orange);} .btn.blue{background:var(--blue);}
+  .btn.yellow{background:var(--yellow); color:var(--ink); text-shadow:none;}
+  .btn.purple{background:var(--purple);} .btn.green{background:var(--green);}
+  .btn.gray{background:#9a9088;}
+  .th{font-size:.78em; opacity:.9; display:block;}
+
+  /* ---------- title screen ---------- */
+  #menu .logo{ text-align:center; }
+  #menu h1{font-size:62px; color:var(--yellow); letter-spacing:2px; -webkit-text-stroke:3px var(--ink);
+    text-shadow:5px 5px 0 var(--ink); line-height:.95;}
+  #menu .sub{display:inline-block; margin-top:10px; background:var(--orange); color:#fff;
+    padding:6px 22px; border-radius:30px; font-size:19px; font-weight:bold;
+    border:3px solid var(--ink); box-shadow:4px 4px 0 var(--ink);}
+  #menu .tag{font-size:19px; text-align:center; max-width:560px; line-height:1.4;}
+  .howto{max-width:680px; text-align:center;}
+  .howto h3{font-size:18px; margin-bottom:10px;}
+  .steprow{display:flex; gap:12px; justify-content:center; flex-wrap:wrap;}
+  .step{flex:1 1 150px; max-width:190px; background:var(--paper); border:3px solid var(--ink);
+    border-radius:16px; padding:12px 10px; box-shadow:4px 4px 0 var(--ink);}
+  .step:nth-child(1){background:#fff0d6;} .step:nth-child(2){background:#d8f1ff;}
+  .step:nth-child(3){background:#ffe0ec;} .step:nth-child(4){background:#e6f8df;}
+  .step .ic{font-size:32px;}
+  .step .t{font-weight:bold; font-size:15px; margin-top:4px;}
+  .step .d{font-size:12px; margin-top:2px; line-height:1.3;}
+
+  /* ---------- player select ---------- */
+  #players h1{font-size:34px; color:var(--purple); -webkit-text-stroke:2px var(--ink); text-shadow:3px 3px 0 var(--ink);}
+  .players-row{display:flex; gap:22px; flex-wrap:wrap; justify-content:center;}
+  .player-col{background:var(--paper); border:4px solid var(--ink); border-radius:20px;
+    box-shadow:6px 6px 0 var(--ink); padding:14px; width:360px; max-width:90vw;}
+  .pcol-head{font-size:18px; font-weight:bold; color:#fff; text-align:center; padding:7px;
+    border-radius:12px; border:3px solid var(--ink); margin-bottom:12px;}
+  .pcol-head.builder{background:var(--orange);} .pcol-head.supplier{background:var(--green);}
+  .char-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:8px;}
+  .char{cursor:pointer; background:var(--cream); border:3px solid var(--ink); border-radius:14px;
+    padding:6px 4px; text-align:center; transition:transform .08s; box-shadow:3px 3px 0 var(--ink);}
+  .char:hover{transform:translateY(-3px);}
+  .char img{width:100%; height:64px; object-fit:contain; display:block;}
+  .char .cn{font-size:11px; font-weight:bold; margin-top:3px; line-height:1.1;}
+  .char.sel{background:var(--yellow); transform:translateY(-3px) scale(1.04); box-shadow:4px 4px 0 var(--ink);}
+  .char.sel.p2sel{background:#bff0ad;}
+  .chosen{text-align:center; margin-top:10px; font-size:14px; font-weight:bold; min-height:20px;}
+
+  /* ---------- structure picker ---------- */
+  #picker h1{font-size:34px; color:var(--blue); -webkit-text-stroke:2px var(--ink); text-shadow:3px 3px 0 var(--ink);}
+  .pick-grid{display:flex; gap:14px; flex-wrap:wrap; justify-content:center; max-width:920px;}
+  .pick{width:150px; cursor:pointer; background:var(--paper); border:4px solid var(--ink);
+    border-radius:16px; padding:10px; text-align:center; transition:transform .1s; box-shadow:5px 5px 0 var(--ink);}
+  .pick:hover{transform:translateY(-4px);}
+  .pick canvas{width:100%; height:96px;}
+  .pick .nm{font-weight:bold; font-size:14px; margin-top:6px;}
+  .stars-diff{color:var(--orange); font-size:15px; -webkit-text-stroke:.5px var(--ink);}
+
+  /* ---------- game ---------- */
+  #game{display:none; flex-direction:column; padding:10px; gap:8px;}
+  #game.active{display:flex;}
+  .topbar{display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%;}
+  .topbar .title{font-size:21px; font-weight:bold; color:var(--ink);}
+  .timer{background:var(--ink); color:var(--yellow); font-size:24px; font-weight:bold;
+    padding:6px 18px; border-radius:30px; border:3px solid var(--ink); min-width:108px; text-align:center;}
+  .timer.warn{background:var(--red); color:#fff; animation:pulse .6s infinite alternate;}
+  @keyframes pulse{to{transform:scale(1.06);}}
+
+  .stage{display:flex; gap:10px; width:100%; flex:1; min-height:0;}
+  .panel{background:var(--paper); border:4px solid var(--ink); border-radius:18px;
+    box-shadow:6px 6px 0 var(--ink); padding:10px; display:flex; flex-direction:column; gap:8px;}
+  .builder-panel{flex:1.4;} .supplier-panel{flex:1; max-width:380px;}
+  .panel h2{font-size:16px; padding:5px 10px; border-radius:12px; color:#fff; text-align:center;
+    border:3px solid var(--ink); display:flex; align-items:center; justify-content:center; gap:8px;}
+  .builder-panel h2{background:var(--orange);} .supplier-panel h2{background:var(--green);}
+  .panel h2 .avatar{width:34px; height:34px; border-radius:50%; background:#fff; border:2px solid var(--ink);
+    object-fit:contain; flex:none;}
+  .bigtip{font-size:13px; text-align:center; color:var(--ink); background:#fff6df;
+    border:2px solid var(--ink); border-radius:10px; padding:6px 8px; line-height:1.35;}
+  .bigtip b{color:var(--orange);}
+
+  .gridwrap{flex:1; display:flex; align-items:center; justify-content:center; position:relative; min-height:0;}
+  .build-grid{display:grid; background:#cdeeb0; border:4px solid var(--ink); border-radius:10px;
+    padding:5px; gap:3px; position:relative; box-shadow:4px 4px 0 rgba(0,0,0,.25) inset;}
+  .cell{background:rgba(255,255,255,.4); border-radius:5px; position:relative; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; font-size:18px; overflow:hidden;}
+  .cell .blk{width:100%; height:100%; border-radius:4px; display:flex; align-items:center; justify-content:center;
+    border:2px solid var(--ink); box-shadow:inset 0 -3px 0 rgba(0,0,0,.22); animation:pop .18s ease; z-index:2;}
+  @keyframes pop{from{transform:scale(.3);}to{transform:scale(1);}}
+  .cell .ghost{position:absolute; inset:3px; border-radius:4px; opacity:.32;
+    border:2px dashed rgba(0,0,0,.4); display:flex; align-items:center; justify-content:center; font-size:15px;}
+  .cell.suggest{outline:3px solid var(--orange); outline-offset:-2px; animation:sugg .9s infinite; z-index:3;}
+  @keyframes sugg{50%{outline-color:var(--yellow);}}
+  .cell.cursor{outline:4px solid var(--blue); outline-offset:-2px; z-index:4; box-shadow:0 0 0 2px var(--ink);}
+  .cell.correct .blk{box-shadow:inset 0 -3px 0 rgba(0,0,0,.22), 0 0 0 3px var(--green);}
+
+  .tray{display:flex; gap:8px; justify-content:center; flex-wrap:wrap;}
+  .slot{width:52px; height:52px; border-radius:12px; border:3px dashed #b9a884; cursor:pointer;
+    background:var(--cream); display:flex; align-items:center; justify-content:center; font-size:22px;}
+  .slot.sel{border:3px solid var(--orange); border-style:solid; box-shadow:3px 3px 0 var(--ink); transform:translateY(-2px);}
+  .slot .blk{width:80%; height:80%; border-radius:7px; border:2px solid var(--ink); display:flex; align-items:center; justify-content:center;}
+  .tray-label{font-size:13px; text-align:center; font-weight:bold;}
+
+  .palette{display:grid; grid-template-columns:repeat(4,1fr); gap:7px;}
+  .mat{cursor:pointer; aspect-ratio:1; border-radius:12px; border:3px solid var(--ink);
+    background:var(--cream); display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:3px; padding:4px; transition:transform .08s; box-shadow:2px 2px 0 var(--ink);}
+  .mat:hover{transform:translateY(-2px);}
+  .mat.sel{background:var(--yellow); transform:translateY(-2px) scale(1.04); box-shadow:3px 3px 0 var(--ink);}
+  .mat .sw{width:32px; height:32px; border-radius:8px; border:2px solid var(--ink);
+    box-shadow:inset 0 -3px 0 rgba(0,0,0,.22); display:flex; align-items:center; justify-content:center; font-size:19px;}
+  .mat .nm{font-size:10px; text-align:center; line-height:1.05; font-weight:bold;}
+
+  .prepare{background:var(--cream); border:3px solid var(--ink); border-radius:12px; padding:8px;
+    display:flex; align-items:center; gap:10px;}
+  .prepare .preview{width:54px; height:54px; border-radius:10px; border:3px solid var(--ink);
+    background:#fff; display:flex; align-items:center; justify-content:center; flex:none;}
+  .prepare .preview .blk{width:78%; height:78%; border-radius:7px; border:2px solid var(--ink); display:flex; align-items:center; justify-content:center; font-size:24px;}
+  .prepare .info-txt{flex:1; font-size:13px;}
+  .send-big{font-size:20px; padding:14px; width:100%;}
+  .rotate-row{display:flex; gap:8px; align-items:center; justify-content:center; font-size:12px;}
+  .rotate-row .btn{padding:6px 14px; font-size:13px; border-radius:10px;}
+
+  /* preview modal */
+  #memo{position:absolute; inset:0; background:rgba(20,17,13,.86); z-index:30;
+    display:none; flex-direction:column; align-items:center; justify-content:center; gap:16px; color:#fff;}
+  #memo.active{display:flex;}
+  #memo h2{font-size:30px; color:var(--yellow); text-align:center; -webkit-text-stroke:1.5px var(--ink);}
+  #memo .mtxt{font-size:17px; text-align:center; max-width:420px; line-height:1.4;}
+  #memo canvas{background:var(--cream); border-radius:16px; border:4px solid var(--yellow);}
+
+  /* results */
+  #result .scoreboard{display:flex; gap:30px; align-items:center; justify-content:center; margin:6px 0 14px;}
+  .score-item{text-align:center;}
+  .score-item .lbl{font-size:14px;}
+  .score-item .val{font-size:38px; font-weight:bold; color:var(--green); -webkit-text-stroke:1px var(--ink);}
+  #result .stars{font-size:54px; letter-spacing:6px; min-height:60px;}
+  .star{display:inline-block; animation:starpop .4s backwards;}
+  @keyframes starpop{from{transform:scale(0) rotate(-40deg); opacity:0;}}
+  #result h2{font-size:40px; color:var(--yellow); -webkit-text-stroke:2px var(--ink); text-shadow:3px 3px 0 var(--ink);}
+  .winners{display:flex; gap:10px; justify-content:center; align-items:flex-end; margin-bottom:4px;}
+  .winners img{height:74px; object-fit:contain; animation:bob 1s infinite alternate ease-in-out;}
+  .winners img:nth-child(2){animation-delay:.3s;}
+  @keyframes bob{to{transform:translateY(-8px) rotate(3deg);}}
+  .compare{display:flex; gap:18px; align-items:center; justify-content:center;}
+  .compare .lab{font-size:12px; text-align:center; font-weight:bold;}
+  .compare canvas{border:3px solid var(--ink); border-radius:10px; background:var(--cream);}
+  .confetti{position:absolute; width:11px; height:15px; top:-20px; border-radius:2px; z-index:40; pointer-events:none; border:1.5px solid var(--ink);}
+
+  .mute{position:absolute; top:12px; right:14px; z-index:50; background:#fff; border:3px solid var(--ink);
+    border-radius:50%; width:44px; height:44px; font-size:20px; cursor:pointer; box-shadow:3px 3px 0 var(--ink);}
+
+  @media (max-width:760px){ #menu h1{font-size:42px;} .stage{flex-direction:column;} .supplier-panel{max-width:none;} }
+</style>
+</head>
+<body>
+<div id="app">
+  <button class="mute" id="muteBtn" title="Sound on/off">🔊</button>
+
+  <!-- ============ MENU ============ -->
+  <div class="screen active" id="menu">
+    <div class="logo">
+      <h1>DUO BUILDER</h1>
+      <span class="sub">Thai Heritage Edition · ฉบับมรดกไทย</span>
+    </div>
+    <p class="tag">A game for a grown-up and a child to build together!
+      <span class="th">เกมให้ผู้ใหญ่กับเด็กสร้างไปด้วยกัน!</span></p>
+    <div class="howto">
+      <h3>How to Play · วิธีเล่น</h3>
+      <div class="steprow">
+        <div class="step"><div class="ic">🧑‍🤝‍🧑</div><div class="t">1. Pick characters</div>
+          <div class="d">Each player chooses a friend.<span class="th">เลือกตัวละครคนละตัว</span></div></div>
+        <div class="step"><div class="ic">📦</div><div class="t">2. Supplier sends</div>
+          <div class="d">Player 2 picks a piece &amp; sends it.<span class="th">ผู้ส่งเลือกแล้วส่งชิ้นส่วน</span></div></div>
+        <div class="step"><div class="ic">🔨</div><div class="t">3. Builder places</div>
+          <div class="d">Player 1 fills the glowing spots.<span class="th">ผู้สร้างเติมช่องที่เรืองแสง</span></div></div>
+        <div class="step"><div class="ic">⭐</div><div class="t">4. Earn stars</div>
+          <div class="d">Match the picture together!<span class="th">เติมภาพให้ครบแล้วรับดาว</span></div></div>
+      </div>
+    </div>
+    <button class="btn orange" id="toPlayers" style="font-size:23px;padding:15px 44px;">▶ Let's Build! <span class="th" style="display:inline">เริ่มเลย</span></button>
+  </div>
+
+  <!-- ============ PLAYER SELECT ============ -->
+  <div class="screen" id="players">
+    <h1>Choose Your Characters! · เลือกตัวละคร</h1>
+    <div class="players-row">
+      <div class="player-col">
+        <div class="pcol-head builder">🔨 Player 1 — Builder · ผู้สร้าง<br><span style="font-size:12px;font-weight:normal">Arrow keys ↑↓←→</span></div>
+        <div class="char-grid" id="p1grid"></div>
+        <div class="chosen" id="p1chosen">Pick a character · เลือกตัวละคร</div>
+      </div>
+      <div class="player-col">
+        <div class="pcol-head supplier">📦 Player 2 — Supplier · ผู้ส่ง<br><span style="font-size:12px;font-weight:normal">Keys W A S D</span></div>
+        <div class="char-grid" id="p2grid"></div>
+        <div class="chosen" id="p2chosen">Pick a character · เลือกตัวละคร</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:12px;">
+      <button class="btn gray" id="backMenu2">← Back</button>
+      <button class="btn green" id="playersNext" disabled style="font-size:20px;">Continue → ต่อไป</button>
+    </div>
+  </div>
+
+  <!-- ============ STRUCTURE PICKER ============ -->
+  <div class="screen" id="picker">
+    <h1>What shall we build? <span class="th" style="font-size:.5em">เลือกสิ่งที่จะสร้าง</span></h1>
+    <div class="pick-grid" id="pickGrid"></div>
+    <button class="btn gray" id="backPlayers">← Back · กลับ</button>
+  </div>
+
+  <!-- ============ GAME ============ -->
+  <div class="screen" id="game">
+    <div class="topbar">
+      <div class="title" id="gameTitle">🏠 Thai House</div>
+      <div class="timer" id="timer">05:00</div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn green" id="doneBtn" style="padding:8px 16px;font-size:14px;">✓ We're Done!</button>
+        <button class="btn gray" id="quitBtn" style="padding:8px 16px;font-size:14px;">Quit</button>
+      </div>
+    </div>
+    <div class="stage">
+      <div class="panel builder-panel">
+        <h2><img class="avatar" id="p1avatar" alt=""> 🔨 BUILDER · ผู้สร้าง (P1 · ↑↓←→)</h2>
+        <div class="bigtip">Move with <b>arrow keys</b>, press <b>Space</b> or <b>Enter</b> to place on a <b>glowing square</b>. <b>Backspace</b> removes. (Mouse works too!)
+          <span class="th">เลื่อนด้วยลูกศร · Space/Enter วาง · Backspace เอาออก</span></div>
+        <div class="gridwrap"><div class="build-grid" id="buildGrid"></div></div>
+        <div class="tray-label">Pieces ready to place · ชิ้นส่วนพร้อมวาง (<b id="trayCount">0</b>)</div>
+        <div class="tray" id="tray"></div>
+      </div>
+      <div class="panel supplier-panel">
+        <h2><img class="avatar" id="p2avatar" alt=""> 📦 SUPPLIER · ผู้ส่ง (P2 · WASD)</h2>
+        <div class="bigtip">Use <b>W A S D</b> to choose a material, <b>Q</b> to rotate, <b>E</b> to send. (Or tap!)
+          <span class="th">WASD เลือกวัสดุ · Q หมุน · E ส่ง</span></div>
+        <div class="palette" id="palette"></div>
+        <div class="prepare">
+          <div class="preview" id="prepPreview"></div>
+          <div class="info-txt"><div>Chosen: <b id="prepName">Teak Wood</b></div><div class="th" id="prepNameTh">ไม้สัก</div></div>
+        </div>
+        <button class="btn green send-big" id="sendBtn">➤ Send to Builder · ส่งให้ผู้สร้าง (E)</button>
+        <div class="rotate-row"><span>Turn the piece:</span><button class="btn yellow" id="rotateBtn">🔄 Rotate (Q)</button></div>
+      </div>
+    </div>
+    <div id="memo">
+      <h2 id="memoTitle">Here's what we'll build! 🏛️</h2>
+      <canvas id="memoCanvas" width="360" height="320"></canvas>
+      <div class="mtxt">The faint picture stays on the grid as a guide — no need to memorize it.
+        <span class="th">ภาพจาง ๆ จะอยู่บนตารางเป็นไกด์ ไม่ต้องจำ</span></div>
+      <button class="btn yellow" id="startBuildBtn" style="font-size:22px;padding:14px 40px;">▶ Start Building · เริ่มสร้าง</button>
+    </div>
+  </div>
+
+  <!-- ============ RESULT ============ -->
+  <div class="screen" id="result">
+    <div class="card" style="text-align:center;max-width:660px;">
+      <div class="winners" id="winners"></div>
+      <h2 id="resultTitle">Great Job!</h2>
+      <div class="stars" id="starsDisplay"></div>
+      <div class="scoreboard">
+        <div class="score-item"><div class="lbl">Accuracy<span class="th">ความแม่นยำ</span></div><div class="val" id="accVal">0%</div></div>
+        <div class="score-item"><div class="lbl">Time Left<span class="th">เวลาที่เหลือ</span></div><div class="val" id="timeVal">0:00</div></div>
+        <div class="score-item"><div class="lbl">Score<span class="th">คะแนน</span></div><div class="val" id="scoreVal">0</div></div>
+      </div>
+      <div class="compare">
+        <div><canvas id="targetCanvas" width="170" height="160"></canvas><div class="lab">Target · เป้าหมาย</div></div>
+        <div style="font-size:30px;">↔</div>
+        <div><canvas id="yoursCanvas" width="170" height="160"></canvas><div class="lab">Yours · ผลงานของคุณ</div></div>
+      </div>
+      <div id="feedback" style="font-size:18px;margin:12px 0;color:var(--green);font-weight:bold;"></div>
+      <div style="display:flex;gap:12px;justify-content:center;">
+        <button class="btn orange" id="playAgain">🔄 Play Again <span class="th" style="display:inline">เล่นอีก</span></button>
+        <button class="btn blue" id="toMenu">🏠 Main Menu <span class="th" style="display:inline">เมนู</span></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===================== DATA ===================== */
+const CHARS = [
+  {id:"bunny",   en:"Bunny",   th:"กระต่าย", img:"../assets/kindness.png"},
+  {id:"penguin", en:"Penguin", th:"เพนกวิน", img:"../assets/safety.png"},
+  {id:"fox",     en:"Fox",     th:"จิ้งจอก", img:"../assets/team.png"},
+  {id:"duck",    en:"Duck",    th:"เป็ด",    img:"../assets/balance.png"},
+];
+const MATS = {
+  T:{en:"Teak Wood", th:"ไม้สัก", color:"#9c5a2e", icon:"🪵"},
+  B:{en:"Bamboo",    th:"ไม้ไผ่", color:"#86b84a", icon:"🎋"},
+  C:{en:"Clay Roof", th:"กระเบื้องดินเผา", color:"#c1623a", icon:"🧱"},
+  P:{en:"Palm Leaf", th:"ใบจาก", color:"#4f9e57", icon:"🌿"},
+  L:{en:"Lotus",     th:"ดอกบัว", color:"#ef84ac", icon:"🪷"},
+  G:{en:"Gold Trim", th:"ทองประดับ", color:"#ecb733", icon:"✨"},
+  N:{en:"Lantern",   th:"โคมไฟ", color:"#e0573d", icon:"🏮"},
+  W:{en:"Carving",   th:"ลายแกะสลัก", color:"#6e4326", icon:"🔶"},
+};
+const MAT_KEYS = ["T","B","C","P","L","G","N","W"];
+const STRUCTURES = [
+  { en:"Thai Stilt House", th:"เรือนไทย", diff:1, rows:[
+    "....G....","...CCC...","..CCCCC..",".CCCCCCC.",".TBBBBBT.",".TBBBBBT.",".T.....T.",".T.....T."]},
+  { en:"Thai Pavilion", th:"ศาลาไทย", diff:1, rows:[
+    "....G....","...CCC...","..CCCCC..",".CCCCCCC.","CCCCCCCCC",".T.....T.",".T.....T.",".TTTTTTT."]},
+  { en:"Spirit House", th:"ศาลพระภูมิ", diff:2, rows:[
+    "....G....","...CCC...","..CCCCC..","..LBBL...","...BBB...","....T....","....T....","...TTT..."]},
+  { en:"Temple Gate", th:"ซุ้มประตูวัด", diff:3, rows:[
+    ".G.....G.","CCC...CCC",".T..G..T.",".T.GGG.T.",".T..G..T.",".T.....T.",".T.....T.","TTTTTTTTT"]},
+  { en:"Loy Krathong", th:"กระทงลอย", diff:2, rows:[
+    "....N....","...LLL...","..LLLLL..",".LGLLLGL.",".PPPPPPP.","..PPPPP..",".........","........."]},
+  { en:"Rice Barn", th:"ยุ้งข้าว", diff:2, rows:[
+    ".........","..PPPPP..",".PPPPPPP.",".TWWWWWT.",".TWWWWWT.",".TWWWWWT.",".T.....T.",".T.....T."]},
+];
+const COLS=9, ROWS=8, CELL=36;
+
+/* ===================== STATE ===================== */
+let state = {
+  p1char:null, p2char:null,
+  structure:null, grid:[], target:[], tray:[],
+  traySel:0, supMat:0, supRot:0, cursor:{x:4,y:4},
+  timeLeft:300, timerId:null, running:false, muted:false,
+};
+
+/* ===================== SOUND ===================== */
+let actx=null;
+function beep(freq,dur=0.08,type="sine",vol=0.15){
+  if(state.muted) return;
+  try{
+    actx = actx || new (window.AudioContext||window.webkitAudioContext)();
+    const o=actx.createOscillator(), g=actx.createGain();
+    o.type=type; o.frequency.value=freq; o.connect(g); g.connect(actx.destination);
+    g.gain.setValueAtTime(vol,actx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001,actx.currentTime+dur);
+    o.start(); o.stop(actx.currentTime+dur);
+  }catch(e){}
+}
+const sfx={
+  move:()=>beep(360,0.03,"square",0.05),
+  place:()=>beep(520,0.08,"triangle"),
+  good:()=>{beep(660,0.06,"triangle");setTimeout(()=>beep(880,0.08,"triangle"),60);},
+  remove:()=>beep(200,0.1,"sawtooth",0.1),
+  rotate:()=>beep(660,0.06,"square",0.08),
+  send:()=>{beep(700,0.07,"sine");setTimeout(()=>beep(900,0.08,"sine"),70);},
+  pick:()=>beep(440,0.05,"sine",0.08),
+  win:()=>{[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,0.18,"triangle",0.18),i*140));},
+};
+
+/* ===================== NAV ===================== */
+function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active'); }
+
+/* ===================== CANVAS HELPERS ===================== */
+function roundRect(ctx,x,y,w,h,r){ ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+function drawMini(canvas, rows){
+  const ctx=canvas.getContext('2d'); ctx.clearRect(0,0,canvas.width,canvas.height);
+  const w=rows[0].length,h=rows.length,cw=canvas.width/w,ch=canvas.height/h;
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+    const c=rows[y][x]; if(!c||c==='.') continue; const m=MATS[c]; if(!m) continue;
+    ctx.fillStyle=m.color; roundRect(ctx,x*cw+1,y*ch+1,cw-2,ch-2,3); ctx.fill();
+    ctx.lineWidth=1.5; ctx.strokeStyle="#14110d"; ctx.stroke();
+  }
+}
+function drawBuild(canvas){
+  const ctx=canvas.getContext('2d'); ctx.clearRect(0,0,canvas.width,canvas.height);
+  const cw=canvas.width/COLS, ch=canvas.height/ROWS;
+  for(let y=0;y<ROWS;y++) for(let x=0;x<COLS;x++){
+    const v=state.grid[y][x]; if(!v) continue; const m=MATS[v.mat];
+    ctx.fillStyle=m.color; roundRect(ctx,x*cw+1,y*ch+1,cw-2,ch-2,3); ctx.fill();
+    ctx.lineWidth=1.5; ctx.strokeStyle="#14110d"; ctx.stroke();
+  }
+}
+
+/* ===================== PLAYER SELECT ===================== */
+function buildCharGrids(){
+  [["p1grid",1],["p2grid",2]].forEach(([gid,pl])=>{
+    const g=document.getElementById(gid); g.innerHTML='';
+    CHARS.forEach((c,i)=>{
+      const d=document.createElement('div'); d.className='char';
+      d.innerHTML=`<img src="${c.img}" alt="${c.en}"><div class="cn">${c.en}<br><span style="font-weight:normal">${c.th}</span></div>`;
+      d.onclick=()=>chooseChar(pl,i);
+      g.appendChild(d);
+    });
+  });
+  refreshCharSel();
+}
+function chooseChar(pl,i){
+  if(pl===1) state.p1char=i; else state.p2char=i;
+  sfx.pick(); refreshCharSel();
+}
+function refreshCharSel(){
+  const p1=document.getElementById('p1grid').children, p2=document.getElementById('p2grid').children;
+  for(let i=0;i<CHARS.length;i++){
+    p1[i].className='char'+(state.p1char===i?' sel':'');
+    p2[i].className='char'+(state.p2char===i?' sel p2sel':'');
+  }
+  document.getElementById('p1chosen').textContent = state.p1char!=null
+    ? `▶ ${CHARS[state.p1char].en} · ${CHARS[state.p1char].th}` : 'Pick a character · เลือกตัวละคร';
+  document.getElementById('p2chosen').textContent = state.p2char!=null
+    ? `▶ ${CHARS[state.p2char].en} · ${CHARS[state.p2char].th}` : 'Pick a character · เลือกตัวละคร';
+  document.getElementById('playersNext').disabled = (state.p1char==null || state.p2char==null);
+}
+
+/* ===================== STRUCTURE PICKER ===================== */
+function buildPicker(){
+  const g=document.getElementById('pickGrid'); g.innerHTML='';
+  STRUCTURES.forEach((s,i)=>{
+    const d=document.createElement('div'); d.className='pick';
+    d.innerHTML=`<canvas width="135" height="120"></canvas>
+      <div class="nm">${s.en}<span class="th">${s.th}</span></div>
+      <div class="stars-diff">${'★'.repeat(s.diff)}${'☆'.repeat(3-s.diff)}</div>`;
+    g.appendChild(d); drawMini(d.querySelector('canvas'), s.rows);
+    d.onclick=()=>{ sfx.pick(); startGame(i); };
+  });
+}
+
+/* ===================== GAME SETUP ===================== */
+function parseTarget(rows){
+  const t=[];
+  for(let y=0;y<ROWS;y++){ t.push([]);
+    for(let x=0;x<COLS;x++){ const ch=(rows[y]&&rows[y][x])||'.'; t[y].push(ch==='.'?null:ch); } }
+  return t;
+}
+function startGame(idx){
+  state.structure=STRUCTURES[idx];
+  state.target=parseTarget(state.structure.rows);
+  state.grid=Array.from({length:ROWS},()=>Array(COLS).fill(null));
+  state.tray=[]; state.traySel=0; state.supMat=0; state.supRot=0; state.cursor={x:4,y:4};
+  state.timeLeft=300; state.running=false;
+  document.getElementById('gameTitle').textContent=`🏛️ ${state.structure.en} · ${state.structure.th}`;
+  document.getElementById('p1avatar').src=CHARS[state.p1char].img;
+  document.getElementById('p2avatar').src=CHARS[state.p2char].img;
+  show('game');
+  buildGridDOM(); buildPalette(); renderTray(); renderPrepare();
+  showPreview();
+}
+function buildGridDOM(){
+  const g=document.getElementById('buildGrid');
+  g.style.gridTemplateColumns=`repeat(${COLS},${CELL}px)`;
+  g.style.gridTemplateRows=`repeat(${ROWS},${CELL}px)`;
+  g.innerHTML='';
+  for(let y=0;y<ROWS;y++) for(let x=0;x<COLS;x++){
+    const c=document.createElement('div'); c.className='cell'; c.dataset.x=x; c.dataset.y=y;
+    c.onclick=()=>{ state.cursor={x,y}; cellClick(x,y); };
+    g.appendChild(c);
+  }
+  renderGrid();
+}
+function renderGrid(){
+  const cells=document.getElementById('buildGrid').children;
+  const sel=state.tray[state.traySel] || state.tray[0];
+  for(let y=0;y<ROWS;y++) for(let x=0;x<COLS;x++){
+    const cell=cells[y*COLS+x]; const v=state.grid[y][x]; const t=state.target[y][x];
+    cell.className='cell';
+    let html='';
+    if(v){ const m=MATS[v.mat]; if(t===v.mat) cell.classList.add('correct');
+      html=`<div class="blk" style="background:${m.color};transform:rotate(${v.rot*90}deg)">${m.icon}</div>`;
+    } else if(t){ const m=MATS[t];
+      html=`<div class="ghost" style="background:${m.color}">${m.icon}</div>`;
+      if(sel && sel.mat===t) cell.classList.add('suggest');
+    }
+    if(state.running && x===state.cursor.x && y===state.cursor.y) cell.classList.add('cursor');
+    cell.innerHTML=html;
+  }
+}
+function placeAt(x,y){
+  if(!state.running || state.grid[y][x]) return;
+  if(state.tray.length===0){ flash('Ask the Supplier to send a piece! · ขอชิ้นส่วนจากผู้ส่ง'); return; }
+  let idx=state.traySel; if(idx>=state.tray.length) idx=0;
+  const piece=state.tray[idx];
+  state.grid[y][x]={mat:piece.mat,rot:piece.rot};
+  state.tray.splice(idx,1);
+  if(state.traySel>=state.tray.length) state.traySel=Math.max(0,state.tray.length-1);
+  (state.target[y][x]===piece.mat ? sfx.good : sfx.place)();
+  renderGrid(); renderTray();
+}
+function removeAt(x,y){ if(state.running && state.grid[y][x]){ state.grid[y][x]=null; sfx.remove(); renderGrid(); } }
+function cellClick(x,y){ if(state.grid[y][x]) removeAt(x,y); else placeAt(x,y); }
+
+/* ===================== SUPPLIER ===================== */
+function buildPalette(){
+  const p=document.getElementById('palette'); p.innerHTML='';
+  MAT_KEYS.forEach((k,i)=>{
+    const m=MATS[k];
+    const d=document.createElement('div'); d.className='mat'+(i===state.supMat?' sel':'');
+    d.innerHTML=`<div class="sw" style="background:${m.color}">${m.icon}</div>
+      <div class="nm">${m.en}<span class="th" style="display:block">${m.th}</span></div>`;
+    d.onclick=()=>{ state.supMat=i; state.supRot=0; sfx.pick(); buildPalette(); renderPrepare(); renderGrid(); };
+    p.appendChild(d);
+  });
+}
+function renderPrepare(){
+  const m=MATS[MAT_KEYS[state.supMat]];
+  document.getElementById('prepName').textContent=m.en;
+  document.getElementById('prepNameTh').textContent=m.th;
+  document.getElementById('prepPreview').innerHTML=
+    `<div class="blk" style="background:${m.color};transform:rotate(${state.supRot*90}deg)">${m.icon}</div>`;
+}
+function rotatePiece(){ if(!state.running) return; state.supRot=(state.supRot+1)%4; sfx.rotate(); renderPrepare(); }
+function sendPiece(){
+  if(!state.running) return;
+  if(state.tray.length>=6){ flash("The Builder's tray is full! · ถาดเต็มแล้ว"); return; }
+  state.tray.push({mat:MAT_KEYS[state.supMat], rot:state.supRot});
+  sfx.send(); renderTray(); renderGrid(); flash('Piece sent! · ส่งแล้ว', true);
+}
+function renderTray(){
+  const t=document.getElementById('tray'); t.innerHTML='';
+  document.getElementById('trayCount').textContent=state.tray.length;
+  for(let i=0;i<6;i++){
+    const s=document.createElement('div'); const piece=state.tray[i];
+    s.className='slot'+(i===state.traySel && piece?' sel':'');
+    if(piece){ const m=MATS[piece.mat];
+      s.innerHTML=`<div class="blk" style="background:${m.color};transform:rotate(${piece.rot*90}deg)">${m.icon}</div>`;
+      s.onclick=()=>{ state.traySel=i; sfx.pick(); renderTray(); renderGrid(); };
+    }
+    t.appendChild(s);
+  }
+}
+
+/* ===================== PREVIEW + TIMER ===================== */
+function showPreview(){
+  document.getElementById('memo').classList.add('active');
+  document.getElementById('memoTitle').textContent=`Here's what we'll build! · ${state.structure.th}`;
+  drawMini(document.getElementById('memoCanvas'), state.structure.rows);
+}
+function beginBuild(){
+  document.getElementById('memo').classList.remove('active');
+  state.running=true; renderGrid();
+  state.timerId=setInterval(()=>{ state.timeLeft--; updateTimer(); if(state.timeLeft<=0) endGame(); },1000);
+  updateTimer();
+}
+function updateTimer(){
+  const m=Math.floor(state.timeLeft/60), s=state.timeLeft%60;
+  const el=document.getElementById('timer');
+  el.textContent=`${m}:${String(s).padStart(2,'0')}`;
+  el.classList.toggle('warn', state.timeLeft<=30);
+}
+
+/* ===================== SCORING ===================== */
+function computeScore(){
+  let targetCount=0, correct=0, wrongExtra=0;
+  for(let y=0;y<ROWS;y++) for(let x=0;x<COLS;x++){
+    const tgt=state.target[y][x], got=state.grid[y][x];
+    if(tgt) targetCount++;
+    if(tgt && got && got.mat===tgt) correct++;
+    if(!tgt && got) wrongExtra++;
+  }
+  const acc=Math.max(0, Math.round((correct - wrongExtra*0.5)/Math.max(1,targetCount)*100));
+  return {acc:Math.min(100,acc)};
+}
+function endGame(){
+  if(!state.running) return;
+  state.running=false; clearInterval(state.timerId);
+  const r=computeScore();
+  const timeBonus=Math.round(state.timeLeft/3);
+  const score=r.acc*10 + (r.acc>=50?timeBonus:0);
+  let stars=0; if(r.acc>=85) stars=3; else if(r.acc>=65) stars=2; else if(r.acc>=40) stars=1;
+
+  document.getElementById('accVal').textContent=r.acc+'%';
+  const tm=Math.floor(state.timeLeft/60), ts=state.timeLeft%60;
+  document.getElementById('timeVal').textContent=`${tm}:${String(ts).padStart(2,'0')}`;
+  document.getElementById('scoreVal').textContent=score;
+  document.getElementById('winners').innerHTML=
+    `<img src="${CHARS[state.p1char].img}"><img src="${CHARS[state.p2char].img}">`;
+  const titles=["Good Try!","Nice Work!","Great Job!","Masterpiece!"];
+  const titlesTh=["พยายามได้ดี!","ทำได้ดี!","เยี่ยมมาก!","ผลงานชิ้นเอก!"];
+  document.getElementById('resultTitle').innerHTML=
+    `${titles[stars]} <span class="th" style="font-size:.5em">${titlesTh[stars]}</span>`;
+  const sd=document.getElementById('starsDisplay'); sd.innerHTML='';
+  for(let i=0;i<3;i++){ const sp=document.createElement('span'); sp.className='star';
+    sp.style.animationDelay=(i*0.2)+'s'; sp.textContent=i<stars?'⭐':'☆'; sd.appendChild(sp); }
+  const fbs=["You built it together — that's what matters! 🤝","Good teamwork! Try again to add more? 💪",
+    "Wonderful building together! 🎉","Perfect harmony — a true masterpiece! 🏆"];
+  document.getElementById('feedback').textContent=fbs[stars];
+  drawMini(document.getElementById('targetCanvas'), state.structure.rows);
+  drawBuild(document.getElementById('yoursCanvas'));
+  show('result');
+  if(stars>=2){ sfx.win(); confetti(); } else { beep(330,0.2,"sine"); }
+}
+
+/* ===================== FX ===================== */
+let flashTimer=null;
+function flash(msg, good){
+  let f=document.getElementById('flashMsg');
+  if(!f){ f=document.createElement('div'); f.id='flashMsg';
+    f.style.cssText='position:absolute;top:62px;left:50%;transform:translateX(-50%);color:#fff;padding:10px 22px;border-radius:30px;font-weight:bold;z-index:60;border:3px solid #14110d;box-shadow:4px 4px 0 #14110d;transition:opacity .4s;';
+    document.getElementById('app').appendChild(f); }
+  f.style.background=good?'var(--green)':'var(--orange)';
+  f.textContent=msg; f.style.opacity='1';
+  clearTimeout(flashTimer); flashTimer=setTimeout(()=>f.style.opacity='0',1300);
+}
+function confetti(){
+  const colors=['#fdc52e','#f2a0c0','#3aa935','#2bb3e3','#ea5a2b','#7e3f98'];
+  for(let i=0;i<70;i++){
+    const c=document.createElement('div'); c.className='confetti';
+    c.style.left=Math.random()*100+'%'; c.style.background=colors[i%colors.length];
+    c.style.transform=`rotate(${Math.random()*360}deg)`;
+    document.getElementById('app').appendChild(c);
+    const dur=2+Math.random()*2, x=(Math.random()-0.5)*200;
+    c.animate([{transform:`translate(0,0) rotate(0)`,opacity:1},
+      {transform:`translate(${x}px,${window.innerHeight+40}px) rotate(${720*Math.random()}deg)`,opacity:.85}],
+      {duration:dur*1000,easing:'ease-in'});
+    setTimeout(()=>c.remove(),dur*1000);
+  }
+}
+
+/* ===================== SPLIT KEYBOARD ===================== */
+document.addEventListener('keydown',e=>{
+  if(!document.getElementById('game').classList.contains('active') || !state.running) return;
+  const k=e.code;
+  const builderKeys=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','Space','Backspace','Delete'];
+  const supplierKeys=['KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE'];
+  if(builderKeys.includes(k)||supplierKeys.includes(k)) e.preventDefault();
+  // --- Player 1: Builder (arrows) ---
+  if(k==='ArrowUp'){ state.cursor.y=Math.max(0,state.cursor.y-1); sfx.move(); renderGrid(); }
+  else if(k==='ArrowDown'){ state.cursor.y=Math.min(ROWS-1,state.cursor.y+1); sfx.move(); renderGrid(); }
+  else if(k==='ArrowLeft'){ state.cursor.x=Math.max(0,state.cursor.x-1); sfx.move(); renderGrid(); }
+  else if(k==='ArrowRight'){ state.cursor.x=Math.min(COLS-1,state.cursor.x+1); sfx.move(); renderGrid(); }
+  else if(k==='Enter'||k==='Space'){ placeAt(state.cursor.x,state.cursor.y); }
+  else if(k==='Backspace'||k==='Delete'){ removeAt(state.cursor.x,state.cursor.y); }
+  // --- Player 2: Supplier (WASD) ---
+  else if(k==='KeyA'){ if(state.supMat%4>0){ state.supMat--; sfx.move(); buildPalette(); renderPrepare(); renderGrid(); } }
+  else if(k==='KeyD'){ if(state.supMat%4<3){ state.supMat++; sfx.move(); buildPalette(); renderPrepare(); renderGrid(); } }
+  else if(k==='KeyW'){ if(state.supMat>=4){ state.supMat-=4; sfx.move(); buildPalette(); renderPrepare(); renderGrid(); } }
+  else if(k==='KeyS'){ if(state.supMat<4){ state.supMat+=4; sfx.move(); buildPalette(); renderPrepare(); renderGrid(); } }
+  else if(k==='KeyQ'){ rotatePiece(); }
+  else if(k==='KeyE'){ sendPiece(); }
+});
+
+/* ===================== WIRING ===================== */
+document.getElementById('toPlayers').onclick=()=>{ if(actx)actx.resume(); buildCharGrids(); show('players'); };
+document.getElementById('backMenu2').onclick=()=>show('menu');
+document.getElementById('playersNext').onclick=()=>{ buildPicker(); show('picker'); };
+document.getElementById('backPlayers').onclick=()=>show('players');
+document.getElementById('startBuildBtn').onclick=beginBuild;
+document.getElementById('doneBtn').onclick=endGame;
+document.getElementById('quitBtn').onclick=()=>{ clearInterval(state.timerId); state.running=false; show('menu'); };
+document.getElementById('playAgain').onclick=()=>{ buildPicker(); show('picker'); };
+document.getElementById('toMenu').onclick=()=>show('menu');
+document.getElementById('rotateBtn').onclick=rotatePiece;
+document.getElementById('sendBtn').onclick=sendPiece;
+document.getElementById('muteBtn').onclick=()=>{ state.muted=!state.muted;
+  document.getElementById('muteBtn').textContent=state.muted?'🔇':'🔊'; };
+</script>
+</body>
+</html>
